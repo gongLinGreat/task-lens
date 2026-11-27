@@ -1,4 +1,5 @@
 import {
+  STATUSES,
   countTasksByStatus,
   filterTasksByStatus,
 } from './tasks.js';
@@ -7,9 +8,7 @@ export function renderSummary(tasks) {
   const counts = countTasksByStatus(tasks);
 
   return [
-    `todo: ${counts.todo}`,
-    `doing: ${counts.doing}`,
-    `done: ${counts.done}`,
+    ...STATUSES.map((status) => `${status}: ${counts[status]}`),
     `total: ${counts.total}`,
     '',
   ].join('\n');

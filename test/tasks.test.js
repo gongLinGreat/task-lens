@@ -11,12 +11,14 @@ import {
   countTasksByStatus,
   filterTasksByStatus,
   loadTasks,
+  validateTasks,
 } from '../src/tasks.js';
 
 const fixtureTasks = [
   { title: 'Plan release', status: 'todo' },
   { title: 'Write docs', status: 'todo' },
   { title: 'Build CLI', status: 'doing' },
+  { title: 'Await credentials', status: 'blocked' },
   { title: 'Ship v1', status: 'done' },
 ];
 
@@ -35,9 +37,19 @@ test('counts tasks for each status and the total', () => {
   assert.deepEqual(countTasksByStatus(fixtureTasks), {
     todo: 2,
     doing: 1,
+    blocked: 1,
     done: 1,
-    total: 4,
+    total: 5,
   });
+});
+
+test('counts every known status as an integer', () => {
+  const counts = countTasksByStatus(fixtureTasks);
+
+  for (const status of STATUSES) {
+    assert.ok(Number.isInteger(counts[status]), `${status} count is an integer`);
+    assert.ok(counts[status] >= 0, `${status} count is not negative`);
+  }
 });
 
 test('filters tasks by status without changing the input array', () => {
@@ -55,9 +67,20 @@ test('returns an empty list when no task has the requested status', () => {
   assert.deepEqual(filterTasksByStatus([fixtureTasks[0]], 'done'), []);
 });
 
+test('filters tasks by the blocked status', () => {
+  const original = structuredClone(fixtureTasks);
+  const blocked = filterTasksByStatus(fixtureTasks, 'blocked');
+
+  assert.deepEqual(
+    blocked.map((task) => task.title),
+    ['Await credentials'],
+  );
+  assert.deepEqual(fixtureTasks, original);
+});
+
 test('rejects an unsupported task status', () => {
   assert.throws(
-    () => countTasksByStatus([{ title: 'Blocked task', status: 'blocked' }]),
+    () => countTasksByStatus([{ title: 'Archived task', status: 'archived' }]),
     (error) => error instanceof TaskDataError && /invalid "status"/.test(error.message),
   );
 });
@@ -88,6 +111,42 @@ test('loads tasks from a custom file path', async (t) => {
   assert.deepEqual(await loadTasks(filePath), [
     { title: 'Custom task', status: 'doing' },
   ]);
+});
+
+test('loads task data that uses the blocked status', async (t) => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'task-lens-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+
+  const tasks = [
+    { title: 'Await keys', status: 'blocked', reason: 'awaiting infra' },
+  ];
+  const filePath = path.join(directory, 'tasks.json');
+  await writeFile(filePath, JSON.stringify(tasks), 'utf8');
+
+  assert.deepEqual(await loadTasks(filePath), tasks);
+});
+
+test('accepts a reason on any status when it is a non-empty string', () => {
+  assert.doesNotThrow(() =>
+    validateTasks([
+      { title: 'Await keys', status: 'blocked', reason: 'awaiting infra' },
+      { title: 'Plan schema', status: 'todo', reason: 'needs design first' },
+    ]),
+  );
+});
+
+test('rejects a reason that is present but not a non-empty string', () => {
+  const invalidReasons = [42, '', '   ', null];
+
+  for (const reason of invalidReasons) {
+    assert.throws(
+      () => validateTasks([{ title: 'Await keys', status: 'blocked', reason }]),
+      (error) =>
+        error instanceof TaskDataError &&
+        /non-empty "reason"/.test(error.message),
+      `rejected reason ${JSON.stringify(reason)}`,
+    );
+  }
 });
 
 test('reports helpful errors for unreadable or invalid JSON files', async (t) => {

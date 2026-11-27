@@ -78,7 +78,7 @@ test('rejects a value attached to --summary-only', () => {
 });
 
 test('rejects invalid, missing, and repeated status options', () => {
-  assert.throws(() => parseArgs(['--status', 'blocked']), UsageError);
+  assert.throws(() => parseArgs(['--status', 'archived']), UsageError);
   assert.throws(() => parseArgs(['--status']), UsageError);
   assert.throws(
     () => parseArgs(['--status', 'todo', '--status', 'done']),
@@ -93,7 +93,7 @@ test('CLI prints counts for all statuses and the total by default', async () => 
   assert.equal(result.exitCode, 0);
   assert.equal(
     result.stdout,
-    'todo: 2\ndoing: 1\ndone: 1\ntotal: 4\n',
+    'todo: 2\ndoing: 1\nblocked: 1\ndone: 1\ntotal: 5\n',
   );
   assert.equal(result.stderr, '');
 });
@@ -114,13 +114,13 @@ test('CLI supports --status=<value>', async () => {
   assert.equal(result.stdout, 'done (1)\n- Draft project README\n');
 });
 
-test('CLI --summary-only prints only the four counts', async () => {
+test('CLI --summary-only prints only the summary counts', async () => {
   const result = await runCli('--summary-only');
 
   assert.equal(result.exitCode, 0);
   assert.equal(
     result.stdout,
-    'todo: 2\ndoing: 1\ndone: 1\ntotal: 4\n',
+    'todo: 2\ndoing: 1\nblocked: 1\ndone: 1\ntotal: 5\n',
   );
   assert.doesNotMatch(result.stdout, /- /);
   assert.equal(result.stderr, '');
@@ -132,26 +132,49 @@ test('CLI --summary-only suppresses --status task details', async () => {
   assert.equal(result.exitCode, 0);
   assert.equal(
     result.stdout,
-    'todo: 2\ndoing: 1\ndone: 1\ntotal: 4\n',
+    'todo: 2\ndoing: 1\nblocked: 1\ndone: 1\ntotal: 5\n',
   );
   assert.doesNotMatch(result.stdout, /Build zero-dependency CLI/);
 });
 
+test('parses the blocked status in both forms', () => {
+  assert.deepEqual(parseArgs(['--status', 'blocked']), {
+    help: false,
+    status: 'blocked',
+    summaryOnly: false,
+  });
+  assert.deepEqual(parseArgs(['--status=blocked']), {
+    help: false,
+    status: 'blocked',
+    summaryOnly: false,
+  });
+});
+
 test('CLI --summary-only still validates --status values', async () => {
-  const result = await runCli('--summary-only', '--status', 'blocked');
+  const result = await runCli('--summary-only', '--status', 'archived');
 
   assert.equal(result.exitCode, 1);
-  assert.match(result.stderr, /Invalid status "blocked"/);
+  assert.match(result.stderr, /Invalid status "archived"/);
   assert.equal(result.stdout, '');
 });
 
 test('CLI exits with an error for an invalid status', async () => {
-  const result = await runCli('--status', 'blocked');
+  const result = await runCli('--status', 'archived');
 
   assert.equal(result.exitCode, 1);
-  assert.match(result.stderr, /Invalid status "blocked"/);
+  assert.match(result.stderr, /Invalid status "archived"/);
   assert.match(result.stderr, /Usage: task-lens/);
   assert.equal(result.stdout, '');
+});
+
+test('CLI --status blocked lists only blocked tasks', async () => {
+  const result = await runCli('--status', 'blocked');
+
+  assert.equal(result.exitCode, 0);
+  assert.equal(
+    result.stdout,
+    'blocked (1)\n- Wait for sandbox API credentials\n',
+  );
 });
 
 test('CLI --help prints usage and exits successfully', async () => {
@@ -160,5 +183,6 @@ test('CLI --help prints usage and exits successfully', async () => {
   assert.equal(result.exitCode, 0);
   assert.match(result.stdout, /^Usage: task-lens/);
   assert.match(result.stdout, /--status <value>/);
+  assert.match(result.stdout, /todo\|doing\|blocked\|done/);
   assert.match(result.stdout, /--summary-only/);
 });

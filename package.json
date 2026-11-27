@@ -1,6 +1,6 @@
 {
   "name": "task-lens",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A zero-dependency Node.js CLI for summarizing and filtering task statuses.",
   "type": "module",
   "private": true,

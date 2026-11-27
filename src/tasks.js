@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-export const STATUSES = Object.freeze(['todo', 'doing', 'done']);
+// Order matters: STATUSES also drives the summary line order in report.js.
+export const STATUSES = Object.freeze(['todo', 'doing', 'blocked', 'done']);
 
 export const DEFAULT_DATA_PATH = fileURLToPath(
   new URL('../data/tasks.json', import.meta.url),
@@ -45,6 +46,15 @@ export function validateTasks(tasks) {
         `${label} has invalid "status" ${JSON.stringify(task.status)}. Expected one of: ${STATUSES.join(', ')}.`,
       );
     }
+
+    if (
+      Object.hasOwn(task, 'reason') &&
+      (typeof task.reason !== 'string' || task.reason.trim() === '')
+    ) {
+      throw new TaskDataError(
+        `${label} must have a non-empty "reason" string when "reason" is present.`,
+      );
+    }
   });
 
   return tasks;
@@ -77,12 +87,13 @@ export async function loadTasks(filePath = DEFAULT_DATA_PATH) {
 export function countTasksByStatus(tasks) {
   validateTasks(tasks);
 
-  const counts = {
-    todo: 0,
-    doing: 0,
-    done: 0,
-    total: tasks.length,
-  };
+  const counts = {};
+
+  for (const status of STATUSES) {
+    counts[status] = 0;
+  }
+
+  counts.total = tasks.length;
 
   for (const task of tasks) {
     counts[task.status] += 1;

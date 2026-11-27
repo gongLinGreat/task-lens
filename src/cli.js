@@ -8,13 +8,13 @@ import { STATUSES, loadTasks } from './tasks.js';
 import { renderStatus, renderSummary } from './report.js';
 
 export const USAGE = [
-  'Usage: task-lens [--status <todo|doing|done>] [--summary-only]',
+  'Usage: task-lens [--status <todo|doing|blocked|done>] [--summary-only]',
   '',
   'Show task counts by status, or list tasks with one status.',
   '',
   'Options:',
   '  --status <value>  Only show tasks with this status.',
-  '  --summary-only    Only print the todo, doing, done, and total counts.',
+  '  --summary-only    Only print the todo, doing, blocked, done, and total counts.',
   '  -h, --help        Show this help message.',
 ].join('\n');
 

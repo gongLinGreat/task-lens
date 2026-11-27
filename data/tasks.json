@@ -8,6 +8,11 @@
     "status": "doing"
   },
   {
+    "title": "Wait for sandbox API credentials",
+    "status": "blocked",
+    "reason": "Waiting for the infra team to issue a token"
+  },
+  {
     "title": "Write node:test test suite",
     "status": "todo"
   },
