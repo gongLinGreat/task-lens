@@ -1,0 +1,18 @@
+[
+  {
+    "title": "Draft project README",
+    "status": "done"
+  },
+  {
+    "title": "Build zero-dependency CLI",
+    "status": "doing"
+  },
+  {
+    "title": "Write node:test test suite",
+    "status": "todo"
+  },
+  {
+    "title": "Review status summaries",
+    "status": "todo"
+  }
+]
