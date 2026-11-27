@@ -10,6 +10,7 @@ Task Lens 是一个**零依赖**的 Node.js 命令行工具，用于读取任务
 - 校验每个任务的 `title` 和 `status` 字段
 - 默认输出 `todo`、`doing`、`done` 三种状态的数量及总数
 - 通过 `--status` 只显示指定状态的任务
+- 通过 `--summary-only` 强制只输出各项数量，不显示任务明细
 - 使用 Node.js 内置的 `node:test` 编写测试
 
 ## 环境要求
@@ -73,6 +74,42 @@ doing (1)
 
 `--status` 只接受小写的 `todo`、`doing`、`done`。传入其他值会输出错误和用法说明，并以退出码 `1` 结束。
 
+### 只输出数量
+
+使用 `--summary-only` 可以强制只输出 `todo`、`doing`、`done` 和 `total` 的数量，不显示任何任务明细：
+
+```bash
+npm start -- --summary-only
+```
+
+输出：
+
+```text
+todo: 2
+doing: 1
+done: 1
+total: 4
+```
+
+由于默认输出本身就不含任务明细，单独使用 `--summary-only` 时结果与默认完全一致；该参数主要用于与 `--status` 组合时压制任务标题。
+
+与 `--status` 同时使用时，`--status` 仍会校验取值是否合法，但摘要始终包含全部状态，因此不会列出该状态的任务标题：
+
+```bash
+npm start -- --status doing --summary-only
+```
+
+输出：
+
+```text
+todo: 2
+doing: 1
+done: 1
+total: 4
+```
+
+`--summary-only` 是布尔开关，不接受取值。写成 `--summary-only=1` 会被当作未知参数并报错。
+
 查看帮助：
 
 ```bash
@@ -121,12 +158,14 @@ npm test
 - 非法任务数据和非法 JSON 的错误处理
 - CLI 参数解析
 - 默认输出、`--status`、`--status=`、`--help` 及错误退出
+- `--summary-only` 的参数解析，以及与 `--status` 的组合
+- `--summary-only` 只输出四项计数、压制任务明细，且非法状态仍然报错
 
 预期结果：
 
 ```text
-ℹ tests 16
-ℹ pass 16
+ℹ tests 21
+ℹ pass 21
 ℹ fail 0
 ```
 

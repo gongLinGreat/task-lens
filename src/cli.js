@@ -8,12 +8,13 @@ import { STATUSES, loadTasks } from './tasks.js';
 import { renderStatus, renderSummary } from './report.js';
 
 export const USAGE = [
-  'Usage: task-lens [--status <todo|doing|done>]',
+  'Usage: task-lens [--status <todo|doing|done>] [--summary-only]',
   '',
   'Show task counts by status, or list tasks with one status.',
   '',
   'Options:',
   '  --status <value>  Only show tasks with this status.',
+  '  --summary-only    Only print the todo, doing, done, and total counts.',
   '  -h, --help        Show this help message.',
 ].join('\n');
 
@@ -26,12 +27,18 @@ export class UsageError extends Error {
 
 export function parseArgs(argv) {
   let status;
+  let summaryOnly = false;
 
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
 
     if (argument === '--help' || argument === '-h') {
-      return { help: true, status: undefined };
+      return { help: true, status: undefined, summaryOnly: false };
+    }
+
+    if (argument === '--summary-only') {
+      summaryOnly = true;
+      continue;
     }
 
     if (argument === '--status') {
@@ -73,7 +80,7 @@ export function parseArgs(argv) {
     );
   }
 
-  return { help: false, status };
+  return { help: false, status, summaryOnly };
 }
 
 export async function run(
@@ -81,7 +88,7 @@ export async function run(
   { stdout = process.stdout, stderr = process.stderr, dataPath } = {},
 ) {
   try {
-    const { help, status } = parseArgs(argv);
+    const { help, status, summaryOnly } = parseArgs(argv);
 
     if (help) {
       stdout.write(`${USAGE}\n`);
@@ -89,9 +96,13 @@ export async function run(
     }
 
     const tasks = await loadTasks(dataPath);
-    stdout.write(
-      status === undefined ? renderSummary(tasks) : renderStatus(tasks, status),
-    );
+
+    if (summaryOnly || status === undefined) {
+      stdout.write(renderSummary(tasks));
+    } else {
+      stdout.write(renderStatus(tasks, status));
+    }
+
     return 0;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

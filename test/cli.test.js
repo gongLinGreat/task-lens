@@ -30,18 +30,51 @@ async function runCli(...args) {
 }
 
 test('parses no arguments as the default summary mode', () => {
-  assert.deepEqual(parseArgs([]), { help: false, status: undefined });
+  assert.deepEqual(parseArgs([]), {
+    help: false,
+    status: undefined,
+    summaryOnly: false,
+  });
 });
 
 test('parses both supported --status forms', () => {
   assert.deepEqual(parseArgs(['--status', 'todo']), {
     help: false,
     status: 'todo',
+    summaryOnly: false,
   });
   assert.deepEqual(parseArgs(['--status=done']), {
     help: false,
     status: 'done',
+    summaryOnly: false,
   });
+});
+
+test('parses --summary-only alone and combined with --status', () => {
+  assert.deepEqual(parseArgs(['--summary-only']), {
+    help: false,
+    status: undefined,
+    summaryOnly: true,
+  });
+  assert.deepEqual(parseArgs(['--summary-only', '--status', 'doing']), {
+    help: false,
+    status: 'doing',
+    summaryOnly: true,
+  });
+  assert.deepEqual(parseArgs(['--status=done', '--summary-only']), {
+    help: false,
+    status: 'done',
+    summaryOnly: true,
+  });
+  assert.deepEqual(parseArgs(['--summary-only', '--summary-only']), {
+    help: false,
+    status: undefined,
+    summaryOnly: true,
+  });
+});
+
+test('rejects a value attached to --summary-only', () => {
+  assert.throws(() => parseArgs(['--summary-only=1']), UsageError);
 });
 
 test('rejects invalid, missing, and repeated status options', () => {
@@ -81,6 +114,37 @@ test('CLI supports --status=<value>', async () => {
   assert.equal(result.stdout, 'done (1)\n- Draft project README\n');
 });
 
+test('CLI --summary-only prints only the four counts', async () => {
+  const result = await runCli('--summary-only');
+
+  assert.equal(result.exitCode, 0);
+  assert.equal(
+    result.stdout,
+    'todo: 2\ndoing: 1\ndone: 1\ntotal: 4\n',
+  );
+  assert.doesNotMatch(result.stdout, /- /);
+  assert.equal(result.stderr, '');
+});
+
+test('CLI --summary-only suppresses --status task details', async () => {
+  const result = await runCli('--status', 'doing', '--summary-only');
+
+  assert.equal(result.exitCode, 0);
+  assert.equal(
+    result.stdout,
+    'todo: 2\ndoing: 1\ndone: 1\ntotal: 4\n',
+  );
+  assert.doesNotMatch(result.stdout, /Build zero-dependency CLI/);
+});
+
+test('CLI --summary-only still validates --status values', async () => {
+  const result = await runCli('--summary-only', '--status', 'blocked');
+
+  assert.equal(result.exitCode, 1);
+  assert.match(result.stderr, /Invalid status "blocked"/);
+  assert.equal(result.stdout, '');
+});
+
 test('CLI exits with an error for an invalid status', async () => {
   const result = await runCli('--status', 'blocked');
 
@@ -96,4 +160,5 @@ test('CLI --help prints usage and exits successfully', async () => {
   assert.equal(result.exitCode, 0);
   assert.match(result.stdout, /^Usage: task-lens/);
   assert.match(result.stdout, /--status <value>/);
+  assert.match(result.stdout, /--summary-only/);
 });
