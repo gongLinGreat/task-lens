@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   DEFAULT_DATA_PATH,
@@ -26,7 +27,10 @@ test('loads the default task data and validates every status', async () => {
   const tasks = await loadTasks();
 
   assert.ok(tasks.length > 0);
-  assert.equal(DEFAULT_DATA_PATH, path.resolve('data/tasks.json'));
+  assert.equal(
+    DEFAULT_DATA_PATH,
+    fileURLToPath(new URL('../data/tasks.json', import.meta.url)),
+  );
 
   for (const task of tasks) {
     assert.ok(STATUSES.includes(task.status));

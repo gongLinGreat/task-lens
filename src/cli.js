@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
-import path from 'node:path';
+import { realpathSync } from 'node:fs';
 import process from 'node:process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 import { STATUSES, loadTasks } from './tasks.js';
 import { renderStatus, renderSummary } from './report.js';
@@ -116,10 +116,20 @@ export async function run(
   }
 }
 
-const entryPath = process.argv[1];
-const isDirectRun = entryPath !== undefined
-  && pathToFileURL(path.resolve(entryPath)).href === import.meta.url;
+function isDirectRun() {
+  const entryPath = process.argv[1];
 
-if (isDirectRun) {
+  if (entryPath === undefined) {
+    return false;
+  }
+
+  try {
+    return realpathSync(entryPath) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectRun()) {
   process.exitCode = await run();
 }
