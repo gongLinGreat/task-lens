@@ -14,6 +14,7 @@ import {
   loadTasks,
   validateTasks,
 } from '../src/tasks.js';
+import { renderSummary } from '../src/report.js';
 
 const fixtureTasks = [
   { title: 'Plan release', status: 'todo' },
@@ -56,6 +57,22 @@ test('counts every known status as an integer', () => {
   }
 });
 
+test('shows blocked: 0 and the correct total when no task is blocked', () => {
+  const tasks = [{ title: 'Plan release', status: 'todo' }];
+
+  assert.deepEqual(countTasksByStatus(tasks), {
+    todo: 1,
+    doing: 0,
+    blocked: 0,
+    done: 0,
+    total: 1,
+  });
+  assert.equal(
+    renderSummary(tasks),
+    'todo: 1\ndoing: 0\nblocked: 0\ndone: 0\ntotal: 1\n',
+  );
+});
+
 test('filters tasks by status without changing the input array', () => {
   const original = structuredClone(fixtureTasks);
   const doing = filterTasksByStatus(fixtureTasks, 'doing');
@@ -80,6 +97,31 @@ test('filters tasks by the blocked status', () => {
     ['Await credentials'],
   );
   assert.deepEqual(fixtureTasks, original);
+});
+
+test('counts and filters multiple blocked tasks in input order', () => {
+  const tasks = [
+    { title: 'Await credentials', status: 'blocked' },
+    { title: 'Ship v1', status: 'done' },
+    { title: 'Await approval', status: 'blocked' },
+  ];
+  const original = structuredClone(tasks);
+
+  assert.deepEqual(countTasksByStatus(tasks), {
+    todo: 0,
+    doing: 0,
+    blocked: 2,
+    done: 1,
+    total: 3,
+  });
+
+  const blocked = filterTasksByStatus(tasks, 'blocked');
+
+  assert.deepEqual(
+    blocked.map((task) => task.title),
+    ['Await credentials', 'Await approval'],
+  );
+  assert.deepEqual(tasks, original);
 });
 
 test('rejects an unsupported task status', () => {
