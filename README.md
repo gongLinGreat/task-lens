@@ -13,6 +13,19 @@ Task Lens 是一个**零依赖**的 Node.js 命令行工具，用于读取任务
 - 通过 `--summary-only` 强制只输出各项数量，不显示任务明细
 - 使用 Node.js 内置的 `node:test` 编写测试
 
+## 状态说明
+
+任务支持四种状态：
+
+| 状态 | 含义 |
+| --- | --- |
+| `todo` | 待开始 |
+| `doing` | 进行中 |
+| `blocked` | 当前无法继续，需要等待外部条件 |
+| `done` | 已完成 |
+
+四种状态同等参与默认汇总、`--summary-only` 输出和 `--status` 筛选；默认汇总按 `todo`、`doing`、`blocked`、`done` 的顺序输出。
+
 ## 环境要求
 
 - Node.js **24 或更高版本**（已在 Node.js v26.13.0 验证）
